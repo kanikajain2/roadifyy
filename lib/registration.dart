@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:roadify/login.dart';
 import 'package:roadify/page1.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 
 class Registration extends StatefulWidget {
   const Registration({super.key});
@@ -15,12 +14,12 @@ class Registration extends StatefulWidget {
 
 class _RegistrationState extends State<Registration> {
   final _formKey = GlobalKey<FormState>();
+  final nameController = TextEditingController();
   final emailtextcontroller = TextEditingController();
   final passtextcontroller = TextEditingController();
   final confirmPasstextcontroller = TextEditingController();
   final phonetextcontroller = TextEditingController();
-  final _locationController =
-      TextEditingController(); // This controller allows both manual and automatic input
+  final locationController = TextEditingController();
 
   final List<String> _roles = ['Local', 'Higher Authorities'];
   String? _selectedRole;
@@ -29,95 +28,16 @@ class _RegistrationState extends State<Registration> {
   final DatabaseReference _database = FirebaseDatabase.instance.ref();
 
   bool _isLoading = false;
-  bool _isFetchingLocation = false;
 
   @override
   void dispose() {
+    nameController.dispose();
     emailtextcontroller.dispose();
     passtextcontroller.dispose();
     confirmPasstextcontroller.dispose();
     phonetextcontroller.dispose();
-    _locationController.dispose();
+    locationController.dispose();
     super.dispose();
-  }
-
-  Future<void> _getCurrentLocation() async {
-    setState(() {
-      _isFetchingLocation = true;
-    });
-
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Location services are disabled. Please enable them.',
-              ),
-            ),
-          );
-        }
-        setState(() => _isFetchingLocation = false);
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Location permissions are denied.')),
-            );
-          }
-          setState(() => _isFetchingLocation = false);
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Location permissions are permanently denied, we cannot request permissions.',
-              ),
-            ),
-          );
-        }
-        setState(() => _isFetchingLocation = false);
-        return;
-      }
-
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-
-      List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-
-      if (placemarks.isNotEmpty) {
-        Placemark place = placemarks[0];
-        String area = place.subLocality ?? place.locality ?? 'Unknown Area';
-        // The fetched location is simply put into the controller's text
-        _locationController.text = area;
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to get location: $e')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isFetchingLocation = false;
-        });
-      }
-    }
   }
 
   void _registerUser() async {
@@ -133,24 +53,19 @@ class _RegistrationState extends State<Registration> {
         if (userCredential.user != null) {
           String userId = userCredential.user!.uid;
           await _database.child('users').child(userId).set({
+            'name': nameController.text.trim(),
             'email': emailtextcontroller.text.trim(),
             'phoneNumber': phonetextcontroller.text.trim(),
             'role': _selectedRole,
-            // The value from the controller is saved, no matter how it was entered.
-            'location': _locationController.text.trim(),
+            'location': locationController.text.trim(),
           });
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Registration successful!')),
             );
-          }
 
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const Page1()),
-            );
+            Navigator.push(context, MaterialPageRoute(builder: (_) => Page2()));
           }
         }
       } on FirebaseAuthException catch (e) {
@@ -170,9 +85,7 @@ class _RegistrationState extends State<Registration> {
           );
         }
       } finally {
-        if (mounted) {
-          setState(() => _isLoading = false);
-        }
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
@@ -195,14 +108,14 @@ class _RegistrationState extends State<Registration> {
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const Page1(),
+                            builder: (context) => const Page2(),
                           ),
                         ),
                         icon: const Icon(Icons.arrow_back),
                       ),
                     ],
                   ),
-                  Image.asset("images/logo.png", height: 150),
+                  Image.asset("assets/images/logo.png", height: 150),
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 15.0),
@@ -212,12 +125,27 @@ class _RegistrationState extends State<Registration> {
                           "CREATE ACCOUNT",
                           style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w800,
-
                             fontSize: 20,
                             color: const Color.fromARGB(255, 255, 123, 0),
                           ),
                         ),
                         const SizedBox(height: 10),
+
+                        TextFormField(
+                          controller: nameController,
+                          decoration: const InputDecoration(
+                            hintText: "Full Name",
+                            prefixIcon: Icon(Icons.person),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter your name';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 8),
+
                         TextFormField(
                           controller: emailtextcontroller,
                           decoration: const InputDecoration(
@@ -236,6 +164,7 @@ class _RegistrationState extends State<Registration> {
                           },
                         ),
                         const SizedBox(height: 8),
+
                         TextFormField(
                           controller: phonetextcontroller,
                           decoration: const InputDecoration(
@@ -248,17 +177,34 @@ class _RegistrationState extends State<Registration> {
                               : null,
                         ),
                         const SizedBox(height: 8),
+
+                        TextFormField(
+                          controller: locationController,
+                          decoration: const InputDecoration(
+                            hintText: "Location",
+                            prefixIcon: Icon(Icons.person),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter your loaction';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 8),
+
                         DropdownButtonFormField<String>(
                           dropdownColor: Colors.orange[300],
                           focusColor: Colors.orange[200],
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Select Role',
-                            prefixIcon: Icon(Icons.person_search),
+                            hintStyle: GoogleFonts.abel(),
+                            prefixIcon: const Icon(Icons.person_search),
                           ),
-                          initialValue: _selectedRole,
+                          value: _selectedRole,
                           items: _roles
                               .map(
-                                (role) => DropdownMenuItem<String>(
+                                (role) => DropdownMenuItem(
                                   value: role,
                                   child: Text(role),
                                 ),
@@ -271,32 +217,7 @@ class _RegistrationState extends State<Registration> {
                               : null,
                         ),
                         const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _locationController,
-                          decoration: InputDecoration(
-                            hintText: "Your Locality/Area",
-                            prefixIcon: const Icon(Icons.location_city),
-                            suffixIcon: _isFetchingLocation
-                                ? const Padding(
-                                    padding: EdgeInsets.all(10.0),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : IconButton(
-                                    icon: const Icon(Icons.my_location),
-                                    onPressed: _getCurrentLocation,
-                                  ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please fetch or enter your location';
-                            }
-                            return null;
-                          },
-                        ),
-                        // ---
-                        const SizedBox(height: 8),
+
                         TextFormField(
                           controller: passtextcontroller,
                           decoration: const InputDecoration(
@@ -315,6 +236,7 @@ class _RegistrationState extends State<Registration> {
                           },
                         ),
                         const SizedBox(height: 8),
+
                         TextFormField(
                           controller: confirmPasstextcontroller,
                           decoration: const InputDecoration(
@@ -333,6 +255,7 @@ class _RegistrationState extends State<Registration> {
                           },
                         ),
                         const SizedBox(height: 20),
+
                         _isLoading
                             ? const CircularProgressIndicator()
                             : ElevatedButton(
@@ -375,6 +298,19 @@ class _RegistrationState extends State<Registration> {
                                   ),
                                 ),
                               ),
+
+                        InkWell(
+                          child: const Text("Already have an account"),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const Login(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 6),
                       ],
                     ),
                   ),

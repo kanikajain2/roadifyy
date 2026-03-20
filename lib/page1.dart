@@ -3,8 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:roadify/login.dart';
 import 'package:roadify/registration.dart';
 
-class Page1 extends StatelessWidget {
-  const Page1({super.key});
+class Page2 extends StatelessWidget {
+  const Page2({super.key});
 
   @override
   Widget build(BuildContext context) {

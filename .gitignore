@@ -43,3 +43,18 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local config (VERY IMPORTANT)
+local.properties
+
+# Environment files
+.env
+
+# Keystore / signing files
+*.jks
+*.keystore
+key.properties
+
+# Firebase (optional)
+google-services.json
+firebase.json

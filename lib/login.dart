@@ -3,57 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_core/firebase_core.dart';
-
-// A simple placeholder for Page1 to demonstrate passing the role
-class Page1 extends StatelessWidget {
-  final String role;
-  const Page1({super.key, required this.role});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Home Page"),
-        backgroundColor: const Color.fromARGB(255, 255, 123, 0),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Welcome!",
-              style: GoogleFonts.manrope(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              "You are logged in with the role: $role",
-              style: GoogleFonts.manrope(
-                fontSize: 18,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                await FirebaseAuth.instance.signOut();
-                if (context.mounted) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const Login()),
-                  );
-                }
-              },
-              child: const Text("Logout"),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+import 'package:roadify/dashboard.dart';
+import 'package:roadify/registration.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -110,9 +61,7 @@ class _LoginState extends State<Login> {
             if (mounted) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => Page1(role: storedRole),
-                ),
+                MaterialPageRoute(builder: (context) => Dashboard()),
               );
             }
           } else {
@@ -165,7 +114,7 @@ class _LoginState extends State<Login> {
                       ),
                     ],
                   ),
-                  Image.asset("images/logo.png", height: 150),
+                  Image.asset("assets/images/logo.png", height: 150),
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 15.0),
@@ -227,8 +176,7 @@ class _LoginState extends State<Login> {
                             hintText: 'Select Role',
                             prefixIcon: Icon(Icons.person_search),
                           ),
-                          value:
-                              _selectedRole, // Use 'value' instead of 'initialValue'
+                          initialValue: _selectedRole,
                           items: _roles
                               .map(
                                 (role) => DropdownMenuItem<String>(
@@ -288,6 +236,15 @@ class _LoginState extends State<Login> {
                                   ),
                                 ),
                               ),
+                        InkWell(
+                          child: Text("New user?? Create an account"),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => Registration()),
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),
